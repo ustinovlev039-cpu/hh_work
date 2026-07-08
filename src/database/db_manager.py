@@ -27,6 +27,7 @@ class DBManager:
         self,
         connection_factory: Callable[[], connection] | None = None,
     ) -> None:
+        """Принимает фабрику подключений для удобства тестирования."""
         self._connection_factory = connection_factory or Database().connect
 
     def _fetch_all(
@@ -34,6 +35,7 @@ class DBManager:
         query: str,
         params: tuple[Any, ...] | None = None,
     ) -> list[tuple[Any, ...]]:
+        """Выполняет SELECT и возвращает все строки результата."""
         db_connection = None
         try:
             db_connection = self._connection_factory()
@@ -47,6 +49,7 @@ class DBManager:
                 db_connection.close()
 
     def get_companies_and_vacancies_count(self) -> list[tuple[str, int]]:
+        """Возвращает компании и число сохранённых вакансий каждой из них."""
         query = """
             SELECT e.name, COUNT(v.vacancy_id)
             FROM employers AS e
@@ -57,6 +60,7 @@ class DBManager:
         return self._fetch_all(query)
 
     def get_all_vacancies(self) -> list[tuple[Any, ...]]:
+        """Возвращает компании, вакансии, зарплаты и ссылки."""
         query = """
             SELECT e.name, v.name, v.salary_from, v.salary_to,
                    v.currency, v.url
@@ -67,6 +71,7 @@ class DBManager:
         return self._fetch_all(query)
 
     def get_avg_salary(self) -> Decimal | None:
+        """Возвращает среднюю расчётную зарплату рублёвых вакансий."""
         query = f"""
             SELECT AVG({SALARY_EXPRESSION})
             FROM vacancies AS v
@@ -77,6 +82,7 @@ class DBManager:
         return rows[0][0] if rows else None
 
     def get_vacancies_with_higher_salary(self) -> list[tuple[Any, ...]]:
+        """Возвращает вакансии с расчётной зарплатой выше средней."""
         query = f"""
             WITH rub_vacancies AS (
                 SELECT e.name AS employer_name, v.name, v.salary_from,
@@ -96,6 +102,7 @@ class DBManager:
         return self._fetch_all(query)
 
     def get_vacancies_with_keyword(self, keyword: str) -> list[tuple[Any, ...]]:
+        """Ищет вакансии по регистронезависимой части названия."""
         if not keyword.strip():
             return []
         query = """

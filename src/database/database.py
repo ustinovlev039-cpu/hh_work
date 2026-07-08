@@ -16,7 +16,7 @@ class Database:
     """Создание базы данных и таблиц проекта."""
 
     def _connect_to_postgres(self) -> connection:
-        """ Подключение к pq """
+        """Подключается к служебной базе postgres."""
         return psycopg2.connect(
             host=DB_CONFIG.host,
             port=DB_CONFIG.port,
@@ -26,7 +26,7 @@ class Database:
         )
 
     def _connect_to_project_database(self) -> connection:
-        """Подключается к рабочей бд"""
+        """Подключается к рабочей базе данных."""
         return psycopg2.connect(
             host=DB_CONFIG.host,
             port=DB_CONFIG.port,
@@ -40,7 +40,7 @@ class Database:
         return self._connect_to_project_database()
 
     def create_database(self) -> None:
-        """Создание бд"""
+        """Создаёт рабочую базу данных, если она отсутствует."""
         connection = None
         cursor = None
 
@@ -73,7 +73,9 @@ class Database:
             logger.info("База данных '%s' успешно создана.", DB_CONFIG.name)
 
         except psycopg2.Error as error:
-            raise RuntimeError(f"Не удалось создать базу данных '{DB_CONFIG.name}': {error}") from error
+            raise RuntimeError(
+                f"Не удалось создать базу данных '{DB_CONFIG.name}': {error}"
+            ) from error
 
         finally:
             if cursor is not None:
@@ -83,7 +85,7 @@ class Database:
                 connection.close()
 
     def create_tables(self) -> None:
-        """Создаёт таблицы employers и vacancies"""
+        """Создаёт таблицы employers и vacancies."""
         connection = None
         cursor = None
 
@@ -147,7 +149,9 @@ class Database:
             if connection is not None:
                 connection.rollback()
 
-            raise RuntimeError(f"Не удалось создать таблицы в БД '{DB_CONFIG.name}': {error}") from error
+            raise RuntimeError(
+                f"Не удалось создать таблицы в БД '{DB_CONFIG.name}': {error}"
+            ) from error
 
         finally:
             if cursor is not None:

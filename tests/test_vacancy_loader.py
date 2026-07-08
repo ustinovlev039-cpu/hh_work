@@ -127,3 +127,25 @@ def test_http_403_stops_requests_and_prints_fallback_hint(capsys: Any) -> None:
     assert api.calls == 1
     assert "API hh.ru недоступен: HTTP 403 forbidden." in output
     assert "Используйте пункт загрузки из резервного файла." in output
+
+
+def test_connection_error_stops_requests_and_prints_fallback_hint(
+    capsys: Any,
+) -> None:
+    class OfflineApi:
+        calls = 0
+
+        def get_employer(self, employer_id: int) -> Any:
+            self.calls += 1
+            raise HHApiError("Ошибка соединения")
+
+    api = OfflineApi()
+    loader = VacancyLoader(api)  # type: ignore[arg-type]
+    companies = [CompanyConfig("One", 1), CompanyConfig("Two", 2)]
+
+    loader.load_all_companies(companies)
+
+    output = capsys.readouterr().out
+    assert api.calls == 1
+    assert "API hh.ru недоступен из-за ошибки соединения." in output
+    assert "Используйте пункт загрузки из резервного файла." in output

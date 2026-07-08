@@ -32,9 +32,11 @@ class CompanyConfig:
 
     @staticmethod
     def _normalize(value: str) -> str:
+        """Нормализует имя для устойчивого сравнения."""
         return re.sub(r"[^a-zа-яё0-9]", "", value.casefold())
 
     def matches_api_name(self, api_name: str) -> bool:
+        """Проверяет имя работодателя по разрешённым вариантам."""
         expected_names = self.api_names or (self.name,)
         normalized = self._normalize(api_name)
         return any(self._normalize(name) == normalized for name in expected_names)
@@ -55,7 +57,7 @@ VACANCIES_PER_EMPLOYER = 20
 
 HH_USER_AGENT = os.getenv(
     "HH_USER_AGENT",
-    "hh-vacancies-course-local/1.0 (local@example.invalid)",
+    "hh-work/1.0 (github.com/ustinovlev039-cpu/hh_work)",
 )
 
 REQUEST_HEADERS = {

@@ -1,21 +1,21 @@
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import psycopg2
-
 from src.api.hh_api_client import HHApiClient, HHApiError
 from src.config import CompanyConfig
-from src.database.database import Database
+from src.database.vacancy_repository import VacancyRepository
+from src.files.json_reader import JSONFileReader
 from src.models.employer import Employer
 from src.models.vacancy import Vacancy
 
 
 @dataclass(frozen=True)
 class LoadResult:
+    """Результат загрузки вакансий одной компании."""
+
     company_name: str
     success: bool
     vacancies_received: int = 0
@@ -29,13 +29,17 @@ class VacancyLoader:
     def __init__(
         self,
         api_client: HHApiClient | None,
-        database: Database | None = None,
+        repository: VacancyRepository | None = None,
+        json_reader: JSONFileReader | None = None,
     ) -> None:
+        """Принимает источник API, репозиторий и читатель JSON."""
         self.api_client = api_client
-        self.database = database or Database()
+        self.repository = repository or VacancyRepository()
+        self.json_reader = json_reader or JSONFileReader()
 
     @staticmethod
     def _validate_employer(company: CompanyConfig, employer: Employer) -> None:
+        """Проверяет соответствие карточки ожидаемой компании."""
         if employer.employer_id != company.employer_id:
             raise ValueError(
                 f"ожидался employer_id={company.employer_id}, "
@@ -48,68 +52,11 @@ class VacancyLoader:
             )
 
     def _save(self, employer: Employer, vacancies: list[Vacancy]) -> int:
-        connection = None
-        try:
-            connection = self.database.connect()
-            with connection:
-                with connection.cursor() as cursor:
-                    cursor.execute(
-                        """
-                        INSERT INTO employers (
-                            employer_id, name, url, open_vacancies
-                        ) VALUES (%s, %s, %s, %s)
-                        ON CONFLICT (employer_id) DO UPDATE SET
-                            name = EXCLUDED.name,
-                            url = EXCLUDED.url,
-                            open_vacancies = EXCLUDED.open_vacancies;
-                        """,
-                        (
-                            employer.employer_id,
-                            employer.name,
-                            employer.url,
-                            employer.open_vacancies,
-                        ),
-                    )
-                    for vacancy in vacancies:
-                        cursor.execute(
-                            """
-                            INSERT INTO vacancies (
-                                vacancy_id, employer_id, name, salary_from,
-                                salary_to, currency, url, requirement,
-                                responsibility, published_at
-                            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                            ON CONFLICT (vacancy_id) DO UPDATE SET
-                                employer_id = EXCLUDED.employer_id,
-                                name = EXCLUDED.name,
-                                salary_from = EXCLUDED.salary_from,
-                                salary_to = EXCLUDED.salary_to,
-                                currency = EXCLUDED.currency,
-                                url = EXCLUDED.url,
-                                requirement = EXCLUDED.requirement,
-                                responsibility = EXCLUDED.responsibility,
-                                published_at = EXCLUDED.published_at;
-                            """,
-                            (
-                                vacancy.vacancy_id,
-                                vacancy.employer_id,
-                                vacancy.name,
-                                vacancy.salary_from,
-                                vacancy.salary_to,
-                                vacancy.currency,
-                                vacancy.url,
-                                vacancy.requirement,
-                                vacancy.responsibility,
-                                vacancy.published_at,
-                            ),
-                        )
-            return len(vacancies)
-        except psycopg2.Error as error:
-            raise RuntimeError(f"не удалось сохранить данные: {error}") from error
-        finally:
-            if connection is not None:
-                connection.close()
+        """Передаёт подготовленные модели репозиторию."""
+        return self.repository.save(employer, vacancies)
 
     def load_company(self, company: CompanyConfig) -> LoadResult:
+        """Загружает и сохраняет вакансии одной проверенной компании."""
         if self.api_client is None:
             raise RuntimeError("API-клиент не настроен")
         employer = self.api_client.get_employer(company.employer_id)
@@ -130,6 +77,7 @@ class VacancyLoader:
         self,
         companies: list[CompanyConfig],
     ) -> list[LoadResult]:
+        """Последовательно загружает вакансии настроенных компаний."""
         results: list[LoadResult] = []
         for company in companies:
             print(f"\nЗагрузка: {company.name}")
@@ -150,6 +98,12 @@ class VacancyLoader:
                         "Используйте пункт загрузки из резервного файла."
                     )
                     break
+                if error.status_code is None:
+                    print(
+                        "API hh.ru недоступен из-за ошибки соединения.\n"
+                        "Используйте пункт загрузки из резервного файла."
+                    )
+                    break
                 continue
             except (RuntimeError, ValueError, KeyError, TypeError) as error:
                 result = LoadResult(company.name, False, error=str(error))
@@ -165,12 +119,7 @@ class VacancyLoader:
         companies: list[CompanyConfig] | None = None,
     ) -> list[LoadResult]:
         """Читает распространённые JSON-форматы и сохраняет корректные записи."""
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except FileNotFoundError as error:
-            raise RuntimeError(f"Файл резервных данных не найден: {path}") from error
-        except (OSError, json.JSONDecodeError) as error:
-            raise RuntimeError(f"Не удалось прочитать {path}: {error}") from error
+        data = self.json_reader.read(path)
 
         configs = {
             company.employer_id: company for company in (companies or [])
@@ -295,6 +244,7 @@ class VacancyLoader:
         entries: list[Any],
         employers_expected: bool = False,
     ) -> list[tuple[dict[str, Any] | None, list[Any]]]:
+        """Группирует плоские и вложенные записи по работодателям."""
         groups: list[tuple[dict[str, Any] | None, list[Any]]] = []
         loose_vacancies: list[Any] = []
         for entry in entries:
@@ -324,12 +274,14 @@ class VacancyLoader:
 
     @staticmethod
     def _looks_like_vacancy(data: dict[str, Any]) -> bool:
+        """Определяет, похож ли объект на запись вакансии."""
         return ("id" in data or "vacancy_id" in data) and "name" in data
 
     @staticmethod
     def _container_employer_hint(
         container: dict[str, Any],
     ) -> dict[str, Any] | None:
+        """Извлекает работодателя из внешнего контейнера JSON."""
         nested = container.get("employer")
         if isinstance(nested, dict):
             return nested
@@ -347,6 +299,7 @@ class VacancyLoader:
         configs: dict[int, CompanyConfig],
         vacancy_count: int,
     ) -> Employer:
+        """Создаёт и проверяет модель работодателя из JSON."""
         if vacancy_data is not None and not isinstance(vacancy_data, dict):
             raise TypeError("запись вакансии должна быть объектом")
 
@@ -404,6 +357,7 @@ class VacancyLoader:
 
     @staticmethod
     def _vacancy_from_json(data: Any, employer_id: int) -> Vacancy:
+        """Создаёт и проверяет модель вакансии из JSON."""
         if not isinstance(data, dict):
             raise TypeError("запись вакансии должна быть объектом")
 
@@ -476,6 +430,7 @@ class VacancyLoader:
 
     @staticmethod
     def _required_int(value: Any, field: str) -> int:
+        """Преобразует обязательное значение в целое число."""
         if isinstance(value, bool):
             raise ValueError(f"поле {field} должно быть целым числом")
         try:
@@ -487,6 +442,7 @@ class VacancyLoader:
 
     @classmethod
     def _optional_int(cls, value: Any, field: str) -> int | None:
+        """Преобразует необязательное значение в целое число."""
         if value is None:
             return None
         return cls._required_int(value, field)
@@ -496,6 +452,7 @@ class VacancyLoader:
         current: Employer | None,
         new: Employer,
     ) -> Employer:
+        """Объединяет сведения о повторно встретившемся работодателе."""
         if current is None:
             return new
         return Employer(
@@ -507,6 +464,7 @@ class VacancyLoader:
 
     @staticmethod
     def _print_summary(results: list[LoadResult]) -> None:
+        """Печатает человекочитаемый итог загрузки."""
         successful = sum(result.success for result in results)
         received = sum(result.vacancies_received for result in results)
         saved = sum(result.vacancies_saved for result in results)

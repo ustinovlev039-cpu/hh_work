@@ -15,6 +15,7 @@ class Employer:
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> "Employer":
+        """Создаёт работодателя из ответа API или совместимого JSON."""
         return cls(
             employer_id=int(data["id"]),
             name=data["name"],

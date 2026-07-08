@@ -7,10 +7,12 @@ from src.api.hh_api_client import HHApiClient
 from src.config import BASE_DIR, COMPANIES, DB_CONFIG
 from src.database.database import Database
 from src.database.db_manager import DBManager
+from src.database.vacancy_repository import VacancyRepository
 from src.services.vacancy_loader import VacancyLoader
 
 
 def _format_number(value: int | float | Decimal) -> str:
+    """Форматирует число с пробелами между разрядами."""
     decimal_value = Decimal(str(value))
     if decimal_value == decimal_value.to_integral():
         text = f"{int(decimal_value):,}"
@@ -37,6 +39,7 @@ def format_salary(
 
 
 def print_vacancies(rows: list[tuple[Any, ...]]) -> None:
+    """Печатает вакансии в человекочитаемом виде."""
     if not rows:
         print("Вакансии не найдены. Сначала выполните загрузку вакансий.")
         return
@@ -49,20 +52,24 @@ def print_vacancies(rows: list[tuple[Any, ...]]) -> None:
 
 
 def load_vacancies(database: Database) -> None:
+    """Загружает вакансии через API hh.ru."""
     with HHApiClient() as api_client:
-        VacancyLoader(api_client, database).load_all_companies(COMPANIES)
+        repository = VacancyRepository(database)
+        VacancyLoader(api_client, repository).load_all_companies(COMPANIES)
 
 
 def load_json_vacancies(database: Database) -> None:
     """Загружает резервный файл, не создавая HTTP-клиент."""
     path = BASE_DIR / "data" / "hh_vacancies.json"
     try:
-        VacancyLoader(None, database).load_from_json(path, COMPANIES)
+        repository = VacancyRepository(database)
+        VacancyLoader(None, repository).load_from_json(path, COMPANIES)
     except RuntimeError as error:
         print(f"Ошибка резервной загрузки: {error}")
 
 
 def run_menu(database: Database) -> None:
+    """Показывает меню и вызывает прикладные классы проекта."""
     manager = DBManager(database.connect)
     menu = (
         "\n1 — Загрузить или обновить вакансии из hh.ru\n"
@@ -115,6 +122,7 @@ def run_menu(database: Database) -> None:
 
 
 def main() -> None:
+    """Подготавливает PostgreSQL и запускает консольное меню."""
     print(
         "Подготавливаем PostgreSQL...\n"
         f"База данных: {DB_CONFIG.name}\n"

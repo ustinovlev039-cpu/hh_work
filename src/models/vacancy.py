@@ -29,6 +29,7 @@ class Vacancy:
 
     @classmethod
     def from_api(cls, data: dict[str, Any]) -> "Vacancy":
+        """Создаёт вакансию из ответа API или совместимого JSON."""
         salary = data.get("salary") or {}
         snippet = data.get("snippet") or {}
         employer = data.get("employer") or {}
@@ -45,4 +46,3 @@ class Vacancy:
             responsibility=snippet.get("responsibility"),
             published_at=parse_datetime(data.get("published_at")),
         )
-

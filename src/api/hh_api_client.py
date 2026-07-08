@@ -20,6 +20,7 @@ class HHApiError(Exception):
     """Ошибка при работе с API hh.ru."""
 
     def __init__(self, message: str, status_code: int | None = None) -> None:
+        """Сохраняет сообщение и необязательный HTTP-код."""
         super().__init__(message)
         self.status_code = status_code
 
@@ -28,6 +29,7 @@ class HHApiClient:
     """Клиент публичного API hh.ru."""
 
     def __init__(self, session: requests.Session | None = None) -> None:
+        """Создаёт клиент с общей HTTP-сессией и заголовками."""
         self.base_url = HH_API_BASE_URL
         self.timeout = REQUEST_TIMEOUT
         self.delay = REQUEST_DELAY
@@ -107,10 +109,13 @@ class HHApiClient:
         return vacancies[:limit]
 
     def close(self) -> None:
+        """Закрывает HTTP-сессию."""
         self.session.close()
 
     def __enter__(self) -> "HHApiClient":
+        """Возвращает клиент для использования в context manager."""
         return self
 
     def __exit__(self, *_: object) -> None:
+        """Закрывает клиент при выходе из context manager."""
         self.close()

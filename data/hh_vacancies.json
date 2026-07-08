@@ -1,0 +1,176 @@
+{
+  "snapshot_date": "2026-07-08",
+  "source": "https://hh.ru/search/vacancy",
+  "companies": [
+    {
+      "employer": {
+        "id": 1740,
+        "name": "Яндекс",
+        "alternate_url": "https://hh.ru/employer/1740",
+        "open_vacancies": 1
+      },
+      "vacancies": [
+        {
+          "id": 134497835,
+          "name": "Специалист службы поддержки (со знанием русского и казахского языков)",
+          "employer": {"id": 1740},
+          "salary": {"from": 184000, "to": 240000, "currency": "KZT"},
+          "alternate_url": "https://hh.ru/vacancy/134497835"
+        }
+      ]
+    },
+    {
+      "employer": {
+        "id": 3529,
+        "name": "СБЕР",
+        "alternate_url": "https://hh.ru/employer/3529",
+        "open_vacancies": 1
+      },
+      "vacancies": [
+        {
+          "id": 130833785,
+          "name": "Старший менеджер по работе с клиентами малого бизнеса",
+          "employer": {"id": 3529},
+          "salary": {"from": 262800, "to": null, "currency": "RUR"},
+          "alternate_url": "https://hh.ru/vacancy/130833785"
+        }
+      ]
+    },
+    {
+      "employer": {
+        "id": 2367681,
+        "name": "BI.ZONE",
+        "alternate_url": "https://hh.ru/employer/2367681",
+        "open_vacancies": 1
+      },
+      "vacancies": [
+        {
+          "id": 134885234,
+          "name": "Системный аналитик (Atlassian)",
+          "employer": {"id": 2367681},
+          "salary": null,
+          "alternate_url": "https://hh.ru/vacancy/134885234"
+        }
+      ]
+    },
+    {
+      "employer": {
+        "id": 78638,
+        "name": "Т-Банк",
+        "alternate_url": "https://hh.ru/employer/78638",
+        "open_vacancies": 1
+      },
+      "vacancies": [
+        {
+          "id": 134780551,
+          "name": "Специалист по работе с запросами надзорных органов",
+          "employer": {"id": 78638},
+          "salary": {"from": 90000, "to": null, "currency": "RUR"},
+          "alternate_url": "https://hh.ru/vacancy/134780551"
+        }
+      ]
+    },
+    {
+      "employer": {
+        "id": 1057,
+        "name": "Лаборатория Касперского",
+        "alternate_url": "https://hh.ru/employer/1057",
+        "open_vacancies": 1
+      },
+      "vacancies": [
+        {
+          "id": 134932351,
+          "name": "Стажёр редактор",
+          "employer": {"id": 1057},
+          "salary": null,
+          "alternate_url": "https://hh.ru/vacancy/134932351"
+        }
+      ]
+    },
+    {
+      "employer": {
+        "id": 64174,
+        "name": "2ГИС",
+        "alternate_url": "https://hh.ru/employer/64174",
+        "open_vacancies": 1
+      },
+      "vacancies": [
+        {
+          "id": 128518104,
+          "name": "Специалист (создание справочника 2ГИС)",
+          "employer": {"id": 64174},
+          "salary": {"from": 60000, "to": 75000, "currency": "RUR"},
+          "alternate_url": "https://hh.ru/vacancy/128518104"
+        }
+      ]
+    },
+    {
+      "employer": {
+        "id": 1793216,
+        "name": "Солар",
+        "alternate_url": "https://hh.ru/employer/1793216",
+        "open_vacancies": 1
+      },
+      "vacancies": [
+        {
+          "id": 133983937,
+          "name": "Юрист договорного отдела (коммерческие проекты)",
+          "employer": {"id": 1793216},
+          "salary": null,
+          "alternate_url": "https://hh.ru/vacancy/133983937"
+        }
+      ]
+    },
+    {
+      "employer": {
+        "id": 5601500,
+        "name": "Бастион",
+        "alternate_url": "https://hh.ru/employer/5601500",
+        "open_vacancies": 1
+      },
+      "vacancies": [
+        {
+          "id": 134764591,
+          "name": "Специалист по кадровому делопроизводству",
+          "employer": {"id": 5601500},
+          "salary": null,
+          "alternate_url": "https://hh.ru/vacancy/134764591"
+        }
+      ]
+    },
+    {
+      "employer": {
+        "id": 26624,
+        "name": "Positive Technologies",
+        "alternate_url": "https://hh.ru/employer/26624",
+        "open_vacancies": 1
+      },
+      "vacancies": [
+        {
+          "id": 134764719,
+          "name": "Главный бухгалтер",
+          "employer": {"id": 26624},
+          "salary": null,
+          "alternate_url": "https://hh.ru/vacancy/134764719"
+        }
+      ]
+    },
+    {
+      "employer": {
+        "id": 1911403,
+        "name": "Angara Security",
+        "alternate_url": "https://hh.ru/employer/1911403",
+        "open_vacancies": 1
+      },
+      "vacancies": [
+        {
+          "id": 134092538,
+          "name": "Python-разработчик",
+          "employer": {"id": 1911403},
+          "salary": null,
+          "alternate_url": "https://hh.ru/vacancy/134092538"
+        }
+      ]
+    }
+  ]
+}
